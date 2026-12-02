@@ -1,2 +1,0 @@
-# Finalproject_KhuApp
-Finalproject_KhuApp
