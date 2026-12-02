@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>경희대학교 탐방 앱</title>
+
+  <!-- jQuery Mobile 1.4.5 CSS -->
+  <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.css">
+
+  <link rel="stylesheet" href="style.css">
+
+  <!-- jQuery 1.11.1 → jQuery Mobile 1.4.5 순서로 로드 -->
+  <script src="https://code.jquery.com/jquery-1.11.1.min.js"></script>
+  <script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+
+  <script>
+    (function ($) {
+      // 페이지 안의 audio, video, 유튜브 iframe을 모두 일시정지
+      function pauseMedia($scope) {
+        $scope.find("audio, video").each(function () {
+          try { this.pause(); } catch (e) {}
+        });
+        $scope.find("iframe[data-youtube]").each(function () {
+          if (this.contentWindow) {
+            this.contentWindow.postMessage(
+              JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), "*"
+            );
+          }
+        });
+      }
+
+      // 페이지가 숨겨지기 직전, 떠나는 페이지의 미디어를 정지 (다이얼로그를 열 때도 동작)
+      $(document).on("pagecontainerbeforehide", function (event, ui) {
+        var $leaving = (ui && ui.prevPage && ui.prevPage.length)
+          ? ui.prevPage
+          : $(":mobile-pagecontainer").pagecontainer("getActivePage");
+        if ($leaving && $leaving.length) { pauseMedia($leaving); }
+      });
+
+      // 새 미디어를 재생하면 다른 audio/video는 멈춤 (play 이벤트는 버블링되지 않아 캡처링 사용)
+      document.addEventListener("play", function (event) {
+        $("audio, video").not(event.target).each(function () { this.pause(); });
+      }, true);
+    })(jQuery);
+
+    // ---------- 갤러리: 이벤트 위임으로 팝업 열기 ----------
+    (function ($) {
+      // 개별 썸네일이 아니라 document에서 한 번만 클릭을 받아 .gallery-item을 찾는다
+      $(document).on("click", "#gallery .gallery-item", function (event) {
+        event.preventDefault();
+        var $item = $(this);
+        var $popup = $("#photoPopup");
+        var $img = $popup.find(".popup-img");
+
+        $img.off("load.gallery").on("load.gallery", function () {
+          if ($popup.parent().hasClass("ui-popup-active")) {
+            $popup.popup("reposition", { positionTo: "window" });
+          }
+        });
+        $img.attr({
+          src: $item.attr("href"),                   // 원본 이미지
+          alt: $item.data("name") + " 원본 이미지"
+        });
+        $popup.find(".popup-caption").text($item.data("caption"));
+        $popup.popup("open");
+      });
+
+      // 팝업 이미지가 화면 밖으로 나가지 않도록 크기 제한
+      $(document).on("popupbeforeposition", "#photoPopup", function () {
+        var maxH = $(window).height() - 170;
+        var maxW = $(window).width() - 50;
+        $(this).find(".popup-img").css({ "max-height": maxH, "max-width": maxW });
+      });
+
+      // 팝업이 닫히면 이미지를 비워 다음 열기 때 이전 사진이 깜빡이지 않게 함
+      $(document).on("popupafterclose", "#photoPopup", function () {
+        $(this).find(".popup-img").removeAttr("src");
+      });
+    })(jQuery);
+  </script>
+</head>
+<body>
+
+  <!-- ========== 홈 ========== -->
+  <div data-role="page" id="home">
+    <div data-role="header" data-theme="b">
+      <h1>경희대학교 탐방 앱</h1>
+    </div>
+
+    <div role="main" class="ui-content">
+      <div class="hero">
+        <img src="media/경희대전경.jpeg" alt="경복궁 근정전 전경 예시 이미지">
+        <div class="hero-caption">
+          <h2>경희대학교, 모바일로 탐방하기</h2>
+          <p>이미지·영상·오디오를 다루는 jQuery Mobile 실습</p>
+        </div>
+      </div>
+
+      <p class="lead">목록에서 탐방할 콘텐츠를 선택하세요.</p>
+
+      <ul data-role="listview" class="menu-list">
+        <li><a href="#intro" data-transition="slide">학교 소개</a></li>
+        <li><a href="#movie" data-transition="slide">학교 영상</a></li>
+        <li><a href="#music1" data-transition="slide">학교 교가</a></li>
+        <li><a href="#music2" data-transition="slide">학교 가곡</a></li>
+        <li><a href="#location" data-transition="slide">학교 위치</a></li>
+        <li><a href="#gallery" data-transition="slide">경희대 갤러리</a></li>
+      </ul>
+    </div>
+
+    <div data-role="footer">
+      <p>경희대 탐방 · jQuery Mobile 3단계 실습</p>
+    </div>
+  </div>
+
+  <!-- ========== 궁궐 소개 ========== -->
+  <div data-role="page" id="intro">
+    <div data-role="header" data-theme="b">
+      <a href="#home" data-rel="back" data-direction="reverse" data-icon="carat-l" data-iconpos="notext" class="ui-btn-left">홈으로</a>
+      <h1>학교 소개</h1>
+    </div>
+
+    <div role="main" class="ui-content">
+      <h2 class="intro-title">경희대학교</h2>
+      <p class="intro-sub">서울특별시 동대문구와 경기도 용인시 기흥구에 소재한 사립 종합대학입니다. 항목을 눌러 자세한 내용을 확인하세요.</p>
+
+      <div data-role="collapsible-set" data-inset="true">
+
+        <div data-role="collapsible" data-collapsed="false">
+          <h3>역사</h3>
+          <ul>
+            <li><strong>1949년 설립</strong>  설립자인 조영식은 한국전쟁이 한창이던 1951년 5월 18일에, 1949년에 설립돼 피란지 부산에서 어려움을 겪던 성재학원을 인수하며 경희대학교의 설립이 시작되었다.</li>
+            <li><strong>1971년</strong> '질병 없는 인류서회'를 설립 취지로 경희의료원을 설립하였다. 경희의료원은 준공식에서 '국민의 것, 국가의 것이라고 천명하며, 의료 및 보건의 공공성을 강조하였다.</li>
+            <li><strong>2001년</strong> 새천년을 맞아 시민사회의 문명사적 책임과 사회교육, 디지털 문명의 새로운 가능성에 주목하면서 경희사이버대학교를 설립했다.</li>
+          </ul>
+        </div>
+
+        <div data-role="collapsible">
+          <h3>창학정신</h3>
+          <ul>
+            <li><strong>교시: 문화세계의 창조</strong> ‘문화세계’ 사상은 설립자 조영식 박사가 1951년에 저술한 『문화세계의 창조』에서 발표됐다. 인간의 삶을 문화사적으로 규명한 사유체계로 인류 역사·문명의 대전환을 지향한다.</li>
+            <li><strong>교훈: 학원의 민주화</strong> 민주주의의 정신과 원리를 체득해 학원의 자치와 독립을 이루면서 학원을 민주화한다.</li>
+            <li><strong>교훈: 사상의 민주화</strong> 민주주의 정신에 입각해 부정을 금하고 진실을 추구하며, 폭력을 금하고 질서를 확립하며, 불화를 금하고 화합을 추구하면서 사상을 민주화한다.</li>
+            <li><strong>교훈: 생활의 민주화</strong> 비민주적 생활양식과 제도를 민주화하고 민주주의 정신으로 일상생활을 영위하면서 생활을 민주화한다.</li>
+          </ul>
+        </div>
+
+        <div data-role="collapsible">
+          <h3>현재 현황</h3>
+          <ul>
+            <li>경희 대학교는 현재 서울, 국제, 광릉의 3개 캠퍼스로 구성돼 있다.</li>
+            <li>23개 단과대학, 8개 학부에 83개 학과가 있으며, 1개 일반대학원, 4개 전문대학원, 10개 특수대학원을 두고 있다.</li>
+            <li>교직원 수는 2,000여 명, 재학생 수는 34,000여 명이다.</li>
+            <li>2025년 대학정보공시 기준으로 국세 DB연계 취업률에서 서울 캠퍼스 64.9%, 국제 캠퍼스 64.6%의 취업률을 보이고 있다.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <div data-role="footer">
+      <p>경희대 탐방 · jQuery Mobile 3단계 실습</p>
+    </div>
+  </div>
+
+  <!-- ========== 영상 ========== -->
+  <div data-role="page" id="movie">
+    <div data-role="header" data-theme="b">
+      <a href="#home" data-rel="back" data-direction="reverse" data-icon="carat-l" data-iconpos="notext" class="ui-btn-left">홈으로</a>
+      <h1>학교 영상</h1>
+    </div>
+
+    <div role="main" class="ui-content">
+      <h2 class="page-title">경희대 공식홍보영상</h2>
+      <p class="note-box">유튜브와 앱 영상으로 둘러보기</p>
+
+      <p class="section-label">유튜브 영상</p>
+      <!-- YOUR_VIDEO_ID 를 사용할 경복궁 영상의 ID로 바꾸세요 (예: watch?v=ABC123 → ABC123) -->
+      <div class="video-wrap"> <!-- https://www.youtube.com/watch?v=yZeNfaIK7Nw -->
+        <iframe data-youtube
+                src="https://www.youtube-nocookie.com/embed/cXQCzfCmZQc?enablejsapi=1"
+                title="경희대 공식홍보영상"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+      </div>
+
+      <p class="section-label">경희대 공식홍보영상 Brand Flim Ver.</p>
+      <video class="local-video" controls preload="metadata" playsinline poster="../assets/scene-04.jpg">
+        <source src="media/홍보영상브랜드필름.mp4" type="video/mp4">
+        이 브라우저는 video 태그를 지원하지 않습니다.
+      </video>
+
+      <p class="section-label">경회대 사계절 풍경 영상</p>
+      <video class="local-video" controls preload="metadata" playsinline poster="../assets/scene-04.jpg">
+        <source src="media/학교사계절풍경.mp4" type="video/mp4">
+        이 브라우저는 video 태그를 지원하지 않습니다.
+      </video>
+
+      <p class="caption">재생 버튼을 눌러 시작하세요. 다른 화면으로 이동하면 영상이 자동으로 멈춥니다.</p>
+      <a href="#media-help" data-rel="dialog" data-transition="slide" class="help-link">재생 안내 보기</a>
+
+      <div class="nav-row">
+        <a href="#home" data-transition="slide" data-direction="reverse" class="ui-btn ui-corner-all">이전 · 홈</a>
+        <a href="#music1" data-transition="slide" class="ui-btn ui-corner-all">다음 · 음악</a>
+      </div>
+    </div>
+
+    <div data-role="footer">
+      <p>경희대 탐방 · jQuery Mobile 3단계 실습</p>
+    </div>
+  </div>
+
+  <!-- ========== 음악 1 ========== -->
+  <div data-role="page" id="music1">
+    <div data-role="header" data-theme="b">
+      <a href="#home" data-rel="back" data-direction="reverse" data-icon="carat-l" data-iconpos="notext" class="ui-btn-left">홈으로</a>
+      <h1>경희대 교가</h1>
+    </div>
+
+    <div role="main" class="ui-content">
+      <h2 class="page-title">경희대 교가</h2>
+      <p class="note-box">교가-조영식 작사, 박태준 작곡</p>
+
+      <audio controls preload="none">
+        <source src="media/khsong_01.mp3" type="audio/mpeg">
+        이 브라우저는 audio 태그를 지원하지 않습니다.
+      </audio>
+
+      <img class="cover" src="media/교가이미지.jpg" alt="교가 가사 이미지">
+      <a href="#media-help" data-rel="dialog" data-transition="slide" class="help-link">재생 안내 보기</a>
+
+      <div class="nav-row">
+        <a href="#home" data-transition="slide" data-direction="reverse" class="ui-btn ui-corner-all">이전 · 홈</a>
+        <a href="#music2" data-transition="slide" class="ui-btn ui-corner-all">다음 음악</a>
+      </div>
+    </div>
+
+    <div data-role="footer">
+      <p>경희대 탐방 · jQuery Mobile 3단계 실습</p>
+    </div>
+  </div>
+
+  <!-- ========== 음악 2 ========== -->
+  <div data-role="page" id="music2">
+    <div data-role="header" data-theme="a">
+      <a href="#home" data-rel="back" data-direction="reverse" data-icon="carat-l" data-iconpos="notext" class="ui-btn-left">홈으로</a>
+      <h1>경희대 가곡</h1>
+    </div>
+
+    <div role="main" class="ui-content">
+      <h2 class="page-title">경희대 가곡</h2>
+      <p class="note-box">목련화-조영식 작사, 김동진 작곡</p>
+
+      <audio controls preload="none">
+        <source src="media/khsong_04.mp3" type="audio/mpeg">
+        이 브라우저는 audio 태그를 지원하지 않습니다.
+      </audio>
+
+      <img class="cover" src="media/목련화가사이미지.jpg" alt="목련화 가사 이미지">
+      <a href="#media-help" data-rel="dialog" data-transition="slide" class="help-link">재생 안내 보기</a>
+
+      <div class="nav-row">
+        <a href="#music1" data-transition="slide" data-direction="reverse" class="ui-btn ui-corner-all">이전 음악</a>
+        <a href="#gallery" data-transition="slide" class="ui-btn ui-corner-all">다음 · 갤러리</a>
+      </div>
+    </div>
+
+    <div data-role="footer">
+      <p>경희대 탐방 · jQuery Mobile 3단계 실습</p>
+    </div>
+  </div>
+
+  <!-- ========== 학교 위치 ========== -->
+  <div data-role="page" id="location">
+    <div data-role="header" data-theme="b">
+      <a href="#home" data-rel="back" data-direction="reverse"
+         data-icon="carat-l" data-iconpos="notext" class="ui-btn-left">홈으로</a>
+      <h1>학교 위치</h1>
+    </div>
+
+    <div role="main" class="ui-content">
+
+      <h2 class="page-title">경희대학교 서울캠퍼스 위치</h2>
+      <p class="note-box">지도와 교통 정보를 통해 경희대학교의 위치를 확인하세요.</p>
+
+      <!-- 왼쪽 지도 / 오른쪽 지하철역 이미지 2단 구성 -->
+      <div class="location-grid">
+
+        <!-- 왼쪽: 학교 위치 지도 -->
+        <div class="location-card">
+          <h3>경희대학교 위치</h3>
+          <p>서울특별시 동대문구 경희대로 26</p>
+
+          <div class="map-wrap">
+            <iframe
+              src="https://maps.google.com/maps?q=경희대학교%20서울캠퍼스&t=&z=15&ie=UTF8&iwloc=&output=embed"
+              title="경희대학교 서울캠퍼스 지도"
+              loading="lazy"
+              allowfullscreen>
+            </iframe>
+          </div>
+
+          <a href="https://maps.google.com/?q=경희대학교+서울캠퍼스"
+             target="_blank"
+             class="ui-btn ui-corner-all">
+            지도 크게 보기
+          </a>
+        </div>
+
+        <!-- 오른쪽: 가장 가까운 지하철역 -->
+        <div class="location-card">
+          <h3>가장 가까운 지하철역</h3>
+
+          <div class="station-info">
+            <span class="station-number">1</span>
+
+            <div>
+              <h4>회기역</h4>
+              <p>수도권 지하철 1호선</p>
+            </div>
+          </div>
+
+          <p class="station-description">
+            경희대학교 서울캠퍼스와 가까운 지하철역은 회기역입니다.
+            도보로 17분 안에 도착할 수 있습니다.
+          </p>
+
+          <!-- 지하철역 이미지 -->
+          <div class="station-image-wrap">
+            <img src="media/경희대위치.jpg"
+                 alt="회기역 위치 및 주변 안내 이미지">
+          </div>
+
+          <a href="https://maps.google.com/?q=회기역+경희대학교"
+             target="_blank"
+             class="ui-btn ui-corner-all">
+            학교까지 길찾기
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 하단 -->
+    <div data-role="footer">
+      <p>경희대 탐방 · jQuery Mobile 3단계 실습</p>
+    </div>
+  </div>
+
+  <!-- ========== 갤러리 ========== -->
+  <div data-role="page" id="gallery">
+    <div data-role="header" data-theme="b">
+      <a href="#home" data-transition="slide" data-direction="reverse" class="ui-btn ui-btn-left ui-btn-inline ui-corner-all home-btn">홈</a>
+      <h1>경복궁 갤러리</h1>
+    </div>
+
+    <div role="main" class="ui-content">
+      <p class="gallery-lead">경희대 관련 이미지를 선택하면 팝업에서 크게 확인할 수 있습니다.</p>
+
+      <div class="gallery-grid">
+        <a href="media/대학휘장-01.jpg" class="gallery-item" data-name="광화문" data-caption="01 · 휘장1">
+          <span class="gallery-thumb"><img src="media/대학휘장-01.jpg" alt="학교 휘장1" loading="lazy"></span>
+          <span class="gallery-caption">01 · 휘장1</span>
+        </a>
+        <a href="media/대학휘장-02.jpg" class="gallery-item" data-name="근정전" data-caption="02 · 휘장2">
+          <span class="gallery-thumb"><img src="media/대학휘장-02.jpg" alt="근정전 전경을 표현한 예시 이미지" loading="lazy"></span>
+          <span class="gallery-caption">02 · 휘장2</span>
+        </a>
+        <a href="media/교표.png" class="gallery-item" data-name="경회루" data-caption="03 · 교표">
+          <span class="gallery-thumb"><img src="media/교표.png" alt="교표 이미지" loading="lazy"></span>
+          <span class="gallery-caption">03 · 교표</span>
+        </a>
+        <a href="media/워드마크.jpg" class="gallery-item" data-name="향원정" data-caption="04 · 워드마크">
+          <span class="gallery-thumb"><img src="media/워드마크.jpg" alt="워드마크 이미지" loading="lazy"></span>
+          <span class="gallery-caption">04 · 워드마크</span>
+        </a>
+        <a href="media/캐릭터마크_사자.jpg" class="gallery-item" data-name="흥례문" data-caption="05 · 사자 캐릭터마크">
+          <span class="gallery-thumb"><img src="media/캐릭터마크_사자.jpg" alt="사자 캐릭터마크 이미지" loading="lazy"></span>
+          <span class="gallery-caption">05 · 사자 캐릭터마크</span>
+        </a>
+        <a href="media/캐릭터마크_목련.jpg" class="gallery-item" data-name="궁궐 담장" data-caption="06 · 목련 캐릭터마크">
+          <span class="gallery-thumb"><img src="media/캐릭터마크_목련.jpg" alt="목련 캐릭터마크 이미지" loading="lazy"></span>
+          <span class="gallery-caption">06 · 목련 캐릭터마크</span>
+        </a>
+        <a href="media/쿠옹이.jpeg" class="gallery-item" data-name="영제교" data-caption="07 · 마스코트 쿠옹이">
+          <span class="gallery-thumb"><img src="media/쿠옹이.jpeg" alt="마스코트 쿠옹이 이미지" loading="lazy"></span>
+          <span class="gallery-caption">07 · 마스코트 쿠옹이</span>
+        </a>
+        <a href="media/쿠밍이.jpeg" class="gallery-item" data-name="자경전" data-caption="08 · 마스코트 쿠옹이와 쿠밍이">
+          <span class="gallery-thumb"><img src="media/쿠밍이.jpeg" alt="마스코트 쿠옹이와 쿠밍이 이미지" loading="lazy"></span>
+          <span class="gallery-caption">08 · 마스코트 쿠옹이와 쿠밍이</span>
+        </a>
+      </div>
+    </div>
+
+    <div data-role="footer">
+      <p>경희대 탐방 · jQuery Mobile 3단계 실습</p>
+    </div>
+
+    <!-- 사진 확대 팝업: 갤러리 페이지 안에 한 번만 배치 -->
+    <div data-role="popup" id="photoPopup"
+         data-overlay-theme="b" data-theme="none"
+         data-corners="false" data-position-to="window"
+         data-transition="fade">
+      <a href="#" data-rel="back"
+         class="ui-btn ui-corner-all ui-shadow ui-btn-a ui-icon-delete ui-btn-icon-notext ui-btn-right">닫기</a>
+      <div class="popup-body">
+        <img class="popup-img" alt="">
+        <p class="popup-caption"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 재생 안내 (dialog) ========== -->
+  <div data-role="page" id="media-help">
+    <div data-role="header" data-theme="a">
+      <h1>재생 안내</h1>
+    </div>
+
+    <div role="main" class="ui-content">
+      <ul>
+        <li>모바일 브라우저는 소리가 나는 미디어를 자동으로 재생하지 않습니다. 재생 버튼을 직접 눌러 주세요.</li>
+        <li>다른 화면으로 이동하거나 이 안내를 열면 재생 중인 영상과 음악이 자동으로 멈춥니다.</li>
+        <li>영상과 음악은 한 번에 하나만 재생됩니다.</li>
+      </ul>
+      <a href="#" data-rel="back" class="ui-btn ui-corner-all">닫기</a>
+    </div>
+  </div>
+
+</body>
+</html>
